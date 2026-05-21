@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>우마무스메 UID 계승 정보 뷰어 - 사진 포함 그룹</title>
+  <style>
+    :root{
+      --lime:#7fd900; --lime2:#5dbb00; --green:#2dae37; --amber:#8a4c17;
+      --sky:#3db8ff; --pink:#ff6aa9; --violet:#7065d8; --gray:#8b95a1;
+      --bg:#eef9d7; --panel:#ffffff; --line:#d7e6c6;
+      --shadow: 0 16px 40px rgba(40,80,20,.16);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,Segoe UI,sans-serif;
+      background:
+        radial-gradient(circle at 20% 0%, #d9ff8a 0 16%, transparent 36%),
+        radial-gradient(circle at 100% 10%, #d8f3ff 0 18%, transparent 42%),
+        linear-gradient(135deg,#effdd6,#fff,#e9f7ff);
+      color:#2f3a2f;
+    }
+    .app{max-width:1280px;margin:0 auto;padding:18px;display:grid;grid-template-columns:430px 1fr;gap:20px}
+    @media(max-width:950px){.app{grid-template-columns:1fr}.phone{max-width:620px}}
+    .editor{
+      background:rgba(255,255,255,.92); border:1px solid rgba(126,190,54,.25);
+      border-radius:26px; padding:16px; box-shadow:var(--shadow); position:sticky; top:14px; height:calc(100vh - 28px);
+      display:flex; flex-direction:column; gap:12px;
+    }
+    @media(max-width:950px){.editor{position:relative;height:auto}}
+    .titlebar{display:flex;gap:10px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:16px;background:linear-gradient(135deg,var(--lime),var(--green));display:grid;place-items:center;color:white;font-size:24px;box-shadow:0 8px 20px rgba(48,160,40,.25)}
+    h1{margin:0;font-size:20px;color:#78420f;font-weight:900}
+    .sub{font-size:12px;color:#87907d;font-weight:700;margin-top:2px}
+    .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+    button{
+      border:0;border-radius:14px;padding:10px 12px;font-weight:900;cursor:pointer;
+      transition:.15s transform,.15s filter,.15s box-shadow; font-family:inherit;
+    }
+    button:hover{transform:translateY(-1px);filter:brightness(1.02)}
+    .btn-green{background:linear-gradient(135deg,#84df23,#29b54c);color:white;box-shadow:0 8px 16px rgba(54,170,70,.2)}
+    .btn-gray{background:#eef1ef;color:#657064}
+    .toggle{display:grid;grid-template-columns:1fr 1fr;background:#edf2ec;border-radius:17px;padding:4px;gap:4px}
+    .toggle button{background:transparent;color:#687169;padding:9px}
+    .toggle button.active{background:white;color:#2d9d33;box-shadow:0 4px 12px rgba(40,80,30,.12)}
+    textarea{
+      width:100%;min-height:460px;flex:1;resize:none;border:1px solid #d9e1d5;border-radius:18px;
+      background:#111827;color:#c9ffd1;padding:13px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.55;outline:none;
+    }
+    textarea:focus{box-shadow:0 0 0 4px rgba(127,217,0,.22);border-color:#8bd72e}
+    .help{font-size:12px;line-height:1.6;font-weight:700;color:#64705f;background:#f0ffe2;border:1px solid #d8f6bd;border-radius:16px;padding:11px}
+    .error{font-size:12px;font-weight:800;color:#b42318;background:#fff1f0;border:1px solid #ffd1cc;border-radius:14px;padding:10px;display:none}
+    .previewWrap{display:flex;justify-content:center;align-items:flex-start}
+    .phone{
+      width:100%;max-width:580px;background:white;border-radius:30px;overflow:hidden;box-shadow:0 24px 65px rgba(55,100,20,.25);border:5px solid #d9f5ba;
+    }
+    .gameHeader{
+      position:relative;text-align:center;background:linear-gradient(#a7f31a,#62cc00);color:white;padding:18px 16px 16px;
+      box-shadow:inset 0 -6px 12px rgba(45,120,0,.18);
+    }
+    .gameHeader:before{
+      content:"";position:absolute;inset:0;background:
+        linear-gradient(135deg,rgba(255,255,255,.16) 25%,transparent 25%) 0 0/16px 16px,
+        radial-gradient(circle at 18% 30%,rgba(255,255,255,.45),transparent 28%);
+      opacity:.45;
+    }
+    .gameHeader h2{position:relative;margin:0;font-size:26px;text-shadow:0 2px 2px rgba(0,0,0,.16)}
+    .miniPill{position:absolute;left:14px;top:15px;background:rgba(255,255,255,.86);color:#439900;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:900}
+    .spark{position:absolute;right:17px;top:13px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.8);display:grid;place-items:center;color:#55b900;font-size:23px}
+    .gameBody{background:radial-gradient(circle at top,#fbffe9,#f4f4f4 44%,#ececec);padding:14px}
+    .profile{
+      background:rgba(255,255,255,.78);border:1px solid white;border-radius:20px;padding:12px;
+      box-shadow:inset 0 1px 0 white,0 4px 14px rgba(60,70,40,.08);
+    }
+    .profileTop{display:flex;gap:12px}
+    .avatarWrap{position:relative;flex:0 0 auto}
+    .avatarRing{width:112px;height:112px;border-radius:999px;background:linear-gradient(135deg,#a4ee1c,#ffec87,#ffbb6a);padding:8px;box-shadow:0 10px 22px rgba(107,92,20,.2)}
+    .avatar{width:96px;height:96px;border-radius:999px;object-fit:cover;border:4px solid white;background:#f6f6f6}
+    .rank{position:absolute;right:-4px;top:-3px;background:#7658df;color:white;border-radius:14px;padding:5px 8px;font-weight:900;font-size:12px;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+    .profileInfo{min-width:0;flex:1;padding-top:4px}
+    .kicker{font-size:12px;color:#5ea500;font-weight:900}
+    .charName{font-size:20px;font-weight:1000;color:#844714;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .statGrid{margin-top:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+    .statBox{background:white;border-radius:10px;padding:7px 4px;text-align:center;font-size:12px;font-weight:1000;box-shadow:0 2px 8px rgba(50,80,20,.08)}
+    .statBox.sky{color:#159ee8}.statBox.pink{color:#e24686}.statBox.green{color:#249d31}
+    .orangeBar{margin-top:8px;background:linear-gradient(90deg,#ffb432,#ffe76d);color:white;border-radius:12px;padding:7px;text-align:center;font-weight:1000;text-shadow:0 1px 1px rgba(0,0,0,.13)}
+    .plates{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .plate{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.9);border-radius:14px;padding:7px;box-shadow:0 2px 8px rgba(40,70,20,.07)}
+    .plate.support{grid-column:1/-1}
+    .plateImgBox{border-radius:13px;padding:4px;background:linear-gradient(135deg,#b5f1ff,#d8d3ff)}
+    .plate.support .plateImgBox{background:linear-gradient(135deg,#d6c9ff,#ffbceb)}
+    .plate img{width:54px;height:54px;border-radius:10px;object-fit:cover;display:block}
+    .role{font-size:10px;color:#55a200;font-weight:1000}
+    .plateName{max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:1000;color:#7e4513}
+    .id{font-size:10px;color:#9aa09a;font-weight:700}
+    .tabs{margin-top:12px;display:grid;grid-template-columns:1fr 1fr 1fr;background:white;border-radius:999px;padding:4px;box-shadow:inset 0 2px 6px rgba(0,0,0,.08);text-align:center;font-weight:1000;color:#844714}
+    .tabs div{padding:9px 5px;border-radius:999px}
+    .tabs .on{background:linear-gradient(90deg,#8ae21f,#32ba43);color:white;box-shadow:0 4px 10px rgba(70,160,40,.18)}
+    .ribbons{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+    .ribbon{border-radius:999px;padding:6px 10px;color:white;font-size:12px;font-weight:1000;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+    .c-status{background:linear-gradient(90deg,#43bcff,#23aee8)}
+    .c-ftype{background:linear-gradient(90deg,#ff78b4,#ee4e8b)}
+    .c-skill,.c-common_skill{background:linear-gradient(90deg,#83d91c,#2eb847)}
+    .c-race{background:linear-gradient(90deg,#a5adb8,#6f7884)}
+    .c-scenario{background:linear-gradient(90deg,#706bdc,#5a58c9)}
+    .searchBox{margin-top:12px;background:rgba(255,255,255,.85);border-radius:16px;padding:9px 12px;display:flex;align-items:center;gap:8px;box-shadow:inset 0 1px 5px rgba(0,0,0,.07)}
+    .searchBox input{border:0;outline:0;background:transparent;flex:1;font-family:inherit;font-weight:800;color:#7e4513}
+    .factorPanel{margin-top:13px;background:white;border-radius:20px;padding:13px;box-shadow:0 10px 22px rgba(52,70,40,.1)}
+    .panelTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .sectionTitle{background:#78ce00;color:white;border-radius:999px;padding:7px 12px;font-weight:1000}
+    .panelLeft{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .downloadImgBtn{background:linear-gradient(90deg,#ff9a21,#ffbf3e);color:white;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:1000;box-shadow:0 3px 8px rgba(226,117,0,.22)}
+    .downloadImgBtn:hover{filter:brightness(.98);transform:translateY(-1px)}
+    .count{font-size:12px;color:#8c9586;font-weight:800}
+    .note{background:#fff7e8;color:#a05b00;border-radius:13px;padding:9px 11px;font-size:12px;font-weight:800;line-height:1.55;margin-bottom:10px}
+    .factorList{max-height:720px;overflow:auto;padding-right:4px}
+    .catTitle{margin:12px 0 7px;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:1000;color:#5d6759}
+    .cat-status{background:#ddf3ff}.cat-ftype{background:#ffe2ef}.cat-skill,.cat-common_skill{background:#e9ffd6}.cat-race{background:#eceff3}.cat-scenario{background:#eceaff}
+    .factorGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    @media(max-width:520px){.factorGrid{grid-template-columns:1fr}.plates{grid-template-columns:1fr}}
+    .factor{
+      position:relative;overflow:hidden;background:white;border:1px solid rgba(255,255,255,.9);border-radius:11px;
+      box-shadow:0 2px 8px rgba(20,40,10,.08);padding:9px 9px 8px 9px;
+    }
+    .factor:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--bar,#85d91f)}
+    .factorMain{display:flex;gap:8px;align-items:flex-start}
+    .dot{width:13px;height:13px;border-radius:50%;background:var(--bar,#85d91f);border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,.18);margin-top:3px;flex:0 0 auto}
+    .factorName{font-size:13px;font-weight:1000;color:#85501b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .factorMeta{margin-top:3px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+    .factorType{font-size:10px;color:#9aa09a;font-weight:900}
+    .stars{display:inline-flex;align-items:center;gap:1px}
+    .star{font-size:15px;line-height:1;color:#d5d5d5;text-shadow:0 1px 0 white}
+    .star.on{color:#ffc72e;text-shadow:0 1px 0 #a45c00}
+    .more{font-size:10px;color:#e27600;font-weight:1000;margin-left:2px}
+    .sum{font-size:10px;color:#777;font-weight:900;margin-left:4px}
+    .rep{position:absolute;right:8px;top:7px;border-radius:999px;background:#fff0d6;color:#df7610;padding:3px 6px;font-size:10px;font-weight:1000}
+
+    .lineageGroup{position:relative;margin:14px 0 18px;padding-left:22px}
+    .lineageGroup:before{content:"";position:absolute;left:8px;top:44px;bottom:-12px;width:4px;border-radius:999px;background:linear-gradient(#9ae321,#d6e7c8)}
+    .lineageGroup:last-child:before{display:none}
+    .groupHeader{display:flex;align-items:center;gap:10px;margin-bottom:9px;background:linear-gradient(90deg,#f5ffe8,#fff);border:1px solid #dff3c7;border-radius:18px;padding:8px 10px;box-shadow:0 4px 12px rgba(60,100,20,.08)}
+    .groupIcon{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#d5ff85,#fff2a6);padding:4px;box-shadow:0 4px 10px rgba(70,100,20,.16);flex:0 0 auto}
+    .groupIcon img{width:40px;height:40px;border-radius:11px;object-fit:cover;display:block}
+    .groupTitle{font-size:15px;font-weight:1000;color:#7e4513;line-height:1.2}
+    .groupSub{margin-top:2px;font-size:11px;font-weight:800;color:#84907b;line-height:1.35}
+    .miniCards{display:flex;gap:5px;margin-left:auto;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+    .miniCard{display:flex;align-items:center;gap:4px;border-radius:999px;background:white;border:1px solid #e2eadc;padding:3px 7px 3px 3px;font-size:10px;font-weight:1000;color:#8a4c17;box-shadow:0 1px 5px rgba(30,50,10,.08)}
+    .miniCard img{width:24px;height:24px;border-radius:999px;object-fit:cover}
+
+    .lineagePeopleGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 11px}
+    @media(max-width:520px){.lineagePeopleGrid{grid-template-columns:1fr}}
+    .lineagePerson{display:flex;align-items:center;gap:8px;border-radius:16px;background:linear-gradient(135deg,#fff,#f8fff1);border:1px solid #dfeecf;padding:8px 9px;box-shadow:0 3px 10px rgba(50,80,20,.08)}
+    .lineagePerson .face{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#d7ff80,#fff0a8);padding:4px;flex:0 0 auto;box-shadow:0 3px 9px rgba(70,100,20,.14)}
+    .lineagePerson .face img{width:44px;height:44px;border-radius:11px;object-fit:cover;display:block}
+    .lineagePerson .face.unknown{display:grid;place-items:center;background:linear-gradient(135deg,#eef1ee,#dde2dd);color:#98a097;font-size:22px;font-weight:1000}
+    .lineagePerson .pRole{font-size:11px;font-weight:1000;color:#58a400}
+    .lineagePerson .pName{font-size:13px;font-weight:1000;color:#7e4513;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+    .lineagePerson .pNote{font-size:10px;font-weight:800;color:#8d9788;line-height:1.25;margin-top:2px}
+    .subBlock{margin:8px 0 12px;background:rgba(255,255,255,.66);border:1px solid rgba(220,230,210,.75);border-radius:16px;padding:9px}
+    .subBlock:last-child{margin-bottom:0}
+    .subTitle{display:flex;align-items:center;gap:7px;margin-bottom:8px;font-size:12px;font-weight:1000;color:#68745f}
+    .subTitle:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--sub,#79d719);box-shadow:0 0 0 3px rgba(121,215,25,.13)}
+    .baseGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .baseGrid .factor{background:linear-gradient(135deg,#fff,#f7fff3)}
+    .splitNotice{margin:10px 0 12px;border-radius:15px;background:#fff9e8;border:1px solid #ffe1a7;color:#965b00;padding:10px 12px;font-size:12px;font-weight:850;line-height:1.55}
+    .emptySmall{border-radius:12px;background:#f6f7f5;padding:12px;text-align:center;color:#9aa09a;font-size:12px;font-weight:900}
+    .empty{padding:40px 20px;text-align:center;background:#f5f6f5;border-radius:18px;color:#9aa09a;font-weight:900}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="editor">
+      <div class="titlebar">
+        <div class="logo">★</div>
+        <div>
+          <h1>UID 계승 정보 뷰어</h1>
+          <div class="sub">인벤 추출 JSON을 인게임풍 화면으로 정리합니다.</div>
+        </div>
+      </div>
+
+      <div class="btnrow">
+        <button class="btn-green" id="pasteBtn">클립보드 붙여넣기</button>
+        <button class="btn-gray" id="sampleBtn">샘플 복원</button>
+        <button class="btn-gray" id="clearBtn">비우기</button>
+      </div>
+
+      <div class="toggle">
+        <button id="allMode" class="active">인게임식 그룹</button>
+        <button id="repMode">전체 목록</button>
+      </div>
+
+      <textarea id="jsonInput" spellcheck="false"></textarea>
+      <div id="error" class="error"></div>
+      <div class="help">
+        캡처 스크립트에서 나온 JSON을 그대로 붙여넣으면 됩니다. <b>value2</b>는 대표 우마무스메의 별 수, <b>value1-value2</b>는 부모·조부모 쪽 합산 별 수로 나누어 인게임식 순서로 표시합니다.
+        파일로 직접 열면 브라우저 보안 때문에 클립보드 버튼이 막힐 수 있으니, 그때는 textarea에 직접 붙여넣으세요.
+      </div>
+    </aside>
+
+    <main class="previewWrap">
+      <section class="phone">
+        <div class="gameHeader">
+          <div class="miniPill">계승 정보</div>
+          <h2>우마무스메 상세</h2>
+          <div class="spark">✦</div>
+        </div>
+        <div class="gameBody">
+          <div class="profile" id="profile"></div>
+          <div class="tabs"><div>스킬</div><div class="on">계승</div><div>육성 정보</div></div>
+          <div class="ribbons" id="ribbons"></div>
+          <div class="searchBox"><span>🔎</span><input id="searchInput" placeholder="인자 이름 검색" /></div>
+          <div class="factorPanel">
+            <div class="panelTop">
+              <div class="panelLeft">
+                <div class="sectionTitle">계승 근원</div>
+                <button class="downloadImgBtn" id="downloadImageBtn" type="button">리스트 사진 다운로드</button>
+              </div>
+              <div class="count" id="shownCount">0개 표시</div>
+            </div>
+            <div class="note" id="modeNote" style="display:none">인벤의 “대표 n” 값(value2)이 있는 인자만 인게임 대표 계승처럼 모아 보여줍니다.</div>
+            <div class="factorList" id="factorList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const sampleData = {
+      "capturedAt":"2026-05-21T09:05:19.340Z",
+      "character":{"layertype":"character","code":101401,"name":"엘 콘도르 파사","imgsrc":"https://static.inven.co.kr/image_2011/site_image/uma/charaicon/charaicon_1014000101.png?v=251219a"},
+      "father":{"layertype":"father","code":103401,"name":"이나리 원","imgsrc":"https://static.inven.co.kr/image_2011/site_image/uma/charaicon/charaicon_1034103401.png?v=251219a"},
+      "mother":{"layertype":"mother","code":109801,"name":"코파노 리키","imgsrc":"https://static.inven.co.kr/image_2011/site_image/uma/charaicon/charaicon_1098109801.png?v=251219a"},
+      "supportcard":{"layertype":"supportcard","code":30201,"name":"[Take Them Down!] 나리타 타이신","imgsrc":"https://static.inven.co.kr/image_2011/site_image/uma/scardicon/scardicon_30201.png?v=250630a"},
+      "supportLimitBreak":4,
+      "resolvedFilters":{
+        "status":[{"id":201,"name":"스태미나","value1":1,"value2":0,"raw":[201,1,0]},{"id":301,"name":"파워","value1":4,"value2":2,"raw":[301,4,2]}],
+        "ftype":[{"id":1201,"name":"더트","value1":9,"value2":3,"raw":[1201,9,3]}],
+        "skill":[{"id":10140101,"name":"플란차☆가나도르","value1":1,"value2":1,"raw":[10140101,1,1]},{"id":10340101,"name":"쾌주로다, 쾌주로다!","value1":2,"value2":0,"raw":[10340101,2,0]},{"id":10980101,"name":"운이 트여 날아오르리","value1":2,"value2":0,"raw":[10980101,2,0]}],
+        "common_skill":[
+          {"id":2001301,"name":"근간거리○","value1":2,"value2":2,"raw":[2001301,2,2]},{"id":2002101,"name":"맑은 날○","value1":1,"value2":0,"raw":[2002101,1,0]},
+          {"id":2002801,"name":"대항 의식○","value1":1,"value2":1,"raw":[2002801,1,1]},{"id":2003601,"name":"직선 달인","value1":4,"value2":2,"raw":[2003601,4,2]},
+          {"id":2004901,"name":"뒤처지기 방지","value1":3,"value2":2,"raw":[2004901,3,2]},{"id":2006401,"name":"직선 주파","value1":2,"value2":2,"raw":[2006401,2,2]},
+          {"id":2011101,"name":"중거리 코너○","value1":2,"value2":2,"raw":[2011101,2,2]},{"id":2011801,"name":"장거리 코너○","value1":2,"value2":2,"raw":[2011801,2,2]},
+          {"id":2013101,"name":"선행 직선○","value1":2,"value2":0,"raw":[2013101,2,0]},{"id":2014501,"name":"추입 직선○","value1":5,"value2":3,"raw":[2014501,5,3]},
+          {"id":2014601,"name":"추입 코너○","value1":2,"value2":0,"raw":[2014601,2,0]},{"id":2015901,"name":"우마무스메 애호가","value1":4,"value2":0,"raw":[2015901,4,0]},
+          {"id":2016101,"name":"꼬리 올리기","value1":1,"value2":0,"raw":[2016101,1,0]},{"id":2016501,"name":"슬립 스트림","value1":4,"value2":0,"raw":[2016501,4,0]},
+          {"id":2016601,"name":"장난은 끝이야!","value1":2,"value2":0,"raw":[2016601,2,0]},{"id":2022601,"name":"좋은 징조","value1":2,"value2":0,"raw":[2022601,2,0]},
+          {"id":2023301,"name":"능숙한 파고들기","value1":2,"value2":0,"raw":[2023301,2,0]},{"id":2025301,"name":"단아한 발걸음","value1":2,"value2":0,"raw":[2025301,2,0]},
+          {"id":2027201,"name":"굴하지 않는 마음","value1":4,"value2":2,"raw":[2027201,4,2]},{"id":2027401,"name":"품행방정","value1":2,"value2":2,"raw":[2027401,2,2]},
+          {"id":2027601,"name":"승리를 향해","value1":3,"value2":0,"raw":[2027601,3,0]},{"id":2027901,"name":"중반 달인","value1":3,"value2":0,"raw":[2027901,3,0]},
+          {"id":2028001,"name":"초반 달인","value1":1,"value2":1,"raw":[2028001,1,1]},{"id":2029001,"name":"추력 충분","value1":1,"value2":1,"raw":[2029001,1,1]},
+          {"id":2029301,"name":"그림자 밟기","value1":2,"value2":0,"raw":[2029301,2,0]},{"id":2030201,"name":"바람을 가르고","value1":1,"value2":0,"raw":[2030201,1,0]},
+          {"id":2031401,"name":"극기심","value1":2,"value2":2,"raw":[2031401,2,2]},{"id":2103201,"name":"언제까지나 건강하게","value1":3,"value2":0,"raw":[2103201,3,0]}
+        ],
+        "race":[{"id":1000101,"name":"페브러리 S","value1":5,"value2":1,"raw":[1000101,5,1]},{"id":1000601,"name":"텐노상 (봄)","value1":2,"value2":2,"raw":[1000601,2,2]},{"id":1000701,"name":"NHK 마일컵","value1":3,"value2":3,"raw":[1000701,3,3]},{"id":1001501,"name":"국화상","value1":1,"value2":0,"raw":[1001501,1,0]},{"id":1001701,"name":"엘리자베스 여왕배","value1":2,"value2":2,"raw":[1001701,2,2]},{"id":1002301,"name":"아리마 기념","value1":3,"value2":3,"raw":[1002301,3,3]},{"id":1002401,"name":"호프풀 S","value1":2,"value2":2,"raw":[1002401,2,2]},{"id":1003101,"name":"마일 CS 남부배","value1":2,"value2":0,"raw":[1003101,2,0]}],
+        "scenario":[{"id":3101501,"name":"풍식제 시나리오・당근","value1":4,"value2":0,"raw":[3101501,4,0]},{"id":3101601,"name":"풍식제 시나리오・마늘","value1":4,"value2":0,"raw":[3101601,4,0]},{"id":3101701,"name":"풍식제 시나리오・감자","value1":2,"value2":0,"raw":[3101701,2,0]},{"id":3101901,"name":"풍식제 시나리오・딸기","value1":3,"value2":0,"raw":[3101901,3,0]},{"id":3102301,"name":"메카 우마무스메 시나리오・POW","value1":2,"value2":2,"raw":[3102301,2,2]},{"id":3102401,"name":"메카 우마무스메 시나리오・GUTS","value1":2,"value2":2,"raw":[3102401,2,2]}]
+      }
+    };
+
+    const ORDER = ["status","ftype","skill","common_skill","race","scenario"];
+    const LABEL = {status:"스탯",ftype:"적성",skill:"고유",common_skill:"스킬",race:"레이스",scenario:"시나리오"};
+    const BAR = {status:"#34b8f4",ftype:"#ff65a7",skill:"#72cf13",common_skill:"#72cf13",race:"#8b95a1",scenario:"#6a63d9"};
+    const ROLE = {character:"대표",father:"부모 1",mother:"부모 2",supportcard:"서포트"};
+
+    let viewMode = "grouped";
+    let data = sampleData;
+
+    const $ = (id)=>document.getElementById(id);
+    const esc = (s)=>String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    function normalize(raw){
+      const src = raw || sampleData;
+      const filters = src.resolvedFilters || src.filters || {};
+      const resolvedFilters = {};
+      for(const type of ORDER){
+        const rows = filters[type] || [];
+        resolvedFilters[type] = rows.map(row=>{
+          if(Array.isArray(row)) return {id:row[0],name:String(row[0]),value1:row[1],value2:row[2],raw:row};
+          return {
+            id: row.id,
+            name: row.name || String(row.id),
+            value1: row.value1 ?? row.total ?? (row.raw ? row.raw[1] : 0) ?? 0,
+            value2: row.value2 ?? row.representative ?? (row.raw ? row.raw[2] : 0) ?? 0,
+            raw: row.raw || [row.id, row.value1 || 0, row.value2 || 0]
+          };
+        });
+      }
+      return {...src, resolvedFilters, factorCounts:Object.fromEntries(ORDER.map(t=>[t,(resolvedFilters[t]||[]).length]))};
+    }
+
+    function flatten(d){
+      return ORDER.flatMap(type => (d.resolvedFilters?.[type] || []).map(f=>({...f,type})));
+    }
+
+    function stars(value, totalMode){
+      const safe = Number(value) || 0;
+      if(safe <= 0) return "";
+      const shown = Math.min(3, safe);
+      let out = `<span class="stars">`;
+      for(let i=0;i<3;i++) out += `<span class="star ${i<shown?'on':''}">★</span>`;
+      if(safe > 3) out += `<span class="more">+${safe-3}</span>`;
+      if(totalMode) out += `<span class="sum">합계 ${safe}</span>`;
+      out += `</span>`;
+      return out;
+    }
+
+    function plate(card, cls=""){
+      if(!card) return "";
+      return `<div class="plate ${cls}">
+        <div class="plateImgBox"><img src="${esc(card.imgsrc)}" alt="${esc(card.name)}"></div>
+        <div>
+          <div class="role">${esc(ROLE[card.layertype] || card.layertype)}</div>
+          <div class="plateName">${esc(card.name)}</div>
+          <div class="id">ID ${esc(card.code)}</div>
+        </div>
+      </div>`;
+    }
+
+    function renderProfile(){
+      const skillCount = (data.factorCounts?.skill || 0) + (data.factorCounts?.common_skill || 0);
+      $("profile").innerHTML = `
+        <div class="profileTop">
+          <div class="avatarWrap">
+            <div class="avatarRing"><img class="avatar" src="${esc(data.character?.imgsrc || '')}" alt="${esc(data.character?.name || '')}"></div>
+            <div class="rank">UG</div>
+          </div>
+          <div class="profileInfo">
+            <div class="kicker">친구 등록 데이터</div>
+            <div class="charName">${esc(data.character?.name || "대표 우마무스메")}</div>
+            <div class="statGrid">
+              <div class="statBox sky">스탯 ${data.factorCounts?.status || 0}</div>
+              <div class="statBox pink">적성 ${data.factorCounts?.ftype || 0}</div>
+              <div class="statBox green">스킬 ${skillCount}</div>
+            </div>
+            <div class="orangeBar">예지의 계승자</div>
+          </div>
+        </div>
+        <div class="plates">
+          ${plate(data.father)}
+          ${plate(data.mother)}
+          ${plate(data.supportcard,"support")}
+        </div>`;
+    }
+
+    function renderRibbons(){
+      $("ribbons").innerHTML = ORDER.map(type =>
+        `<div class="ribbon c-${type}">${LABEL[type]} ${data.factorCounts?.[type] || 0}</div>`
+      ).join("");
+    }
+
+    function factorCard(f){
+      const rep = Number(f.value2) > 0;
+      const value = Number(f.displayValue ?? f.amount ?? f.value1 ?? 0);
+      const label = f.displayLabel || (f.source === "representative" ? "대표" : f.source === "inherited" ? "계승" : LABEL[f.type] || f.type);
+      return `<div class="factor" style="--bar:${BAR[f.type] || '#72cf13'}">
+        ${rep && !f.hideRep ? `<div class="rep">대표 ${esc(f.value2)}</div>` : ""}
+        <div class="factorMain">
+          <div class="dot"></div>
+          <div style="min-width:0;flex:1">
+            <div class="factorName">${esc(f.name)}</div>
+            <div class="factorMeta">
+              <span class="factorType">${esc(label)}</span>
+              ${stars(value, f.totalMode !== false)}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function splitFactors(d){
+      const all = flatten(d);
+      const q = $("searchInput").value.trim().toLowerCase();
+      const pass = f => !q || String(f.name || "").toLowerCase().includes(q);
+      const representative = all
+        .map(f => ({...f, source:"representative", amount:Number(f.value2)||0, displayValue:Number(f.value2)||0, displayLabel:"대표", totalMode:false, hideRep:true}))
+        .filter(f => f.amount > 0 && pass(f));
+      const inherited = all
+        .map(f => ({...f, source:"inherited", amount:Math.max(0,(Number(f.value1)||0)-(Number(f.value2)||0)), displayValue:Math.max(0,(Number(f.value1)||0)-(Number(f.value2)||0)), displayLabel:"부모·조부모 합산", totalMode:false, hideRep:true}))
+        .filter(f => f.amount > 0 && pass(f));
+      return {all, representative, inherited};
+    }
+
+    function onlyBase(rows){ return rows.filter(f => ["status","ftype","skill"].includes(f.type)); }
+    function onlyExtra(rows){ return rows.filter(f => !["status","ftype","skill"].includes(f.type)); }
+
+    function block(title, rows, subColor="#79d719", base=false){
+      if(!rows.length) return `<div class="subBlock" style="--sub:${subColor}"><div class="subTitle">${esc(title)}</div><div class="emptySmall">해당 인자가 없습니다.</div></div>`;
+      const gridClass = base ? "baseGrid" : "factorGrid";
+      return `<div class="subBlock" style="--sub:${subColor}">
+        <div class="subTitle">${esc(title)}</div>
+        <div class="${gridClass}">${rows.map(factorCard).join("")}</div>
+      </div>`;
+    }
+
+    function miniCard(card){
+      if(!card) return "";
+      return `<div class="miniCard"><img src="${esc(card.imgsrc)}" alt="${esc(card.name)}"><span>${esc(card.name)}</span></div>`;
+    }
+
+    function lineagePerson(card, role, note){
+      if(!card) return `<div class="lineagePerson"><div class="face unknown">?</div><div style="min-width:0"><div class="pRole">${esc(role)}</div><div class="pName">정보 없음</div><div class="pNote">${esc(note || "UID 응답 미제공")}</div></div></div>`;
+      return `<div class="lineagePerson"><div class="face"><img src="${esc(card.imgsrc)}" alt="${esc(card.name)}"></div><div style="min-width:0"><div class="pRole">${esc(role)}</div><div class="pName">${esc(card.name)}</div><div class="pNote">${esc(note || (card.code ? "ID " + card.code : ""))}</div></div></div>`;
+    }
+
+    function lineagePeople(kind){
+      if(kind === "representative"){
+        return `<div class="lineagePeopleGrid">${lineagePerson(data.character, "대표 우마무스메", "대표(value2) 인자의 출처로 표시")}</div>`;
+      }
+      return `<div class="lineagePeopleGrid">
+        ${lineagePerson(data.father, "부모 1", "부모·조부모 합산에 포함")}
+        ${lineagePerson(data.mother, "부모 2", "부모·조부모 합산에 포함")}
+        ${lineagePerson(null, "조부모 1", "개별 사진/소유 인자 미제공")}
+        ${lineagePerson(null, "조부모 2", "개별 사진/소유 인자 미제공")}
+      </div>`;
+    }
+
+    function groupHeader(kind, title, subtitle, iconCard, miniCardsHtml=""){
+      return `<div class="groupHeader">
+        <div class="groupIcon"><img src="${esc(iconCard?.imgsrc || data.character?.imgsrc || '')}" alt="${esc(title)}"></div>
+        <div style="min-width:0">
+          <div class="groupTitle">${esc(title)}</div>
+          <div class="groupSub">${esc(subtitle)}</div>
+        </div>
+        ${miniCardsHtml ? `<div class="miniCards">${miniCardsHtml}</div>` : ""}
+      </div>`;
+    }
+
+    function renderGroupedFactors(){
+      const {representative, inherited} = splitFactors(data);
+      const shownCount = representative.length + inherited.length;
+      $("shownCount").textContent = `${shownCount}개 표시`;
+      $("modeNote").style.display = "block";
+      $("modeNote").textContent = "인벤 UID 응답은 조부모 1/2의 개별 소유 정보까지는 주지 않아서, 대표(value2)와 부모·조부모 합산(value1-value2)으로 나누어 표시합니다.";
+
+      const repBase = onlyBase(representative);
+      const repExtra = onlyExtra(representative);
+      const inhBase = onlyBase(inherited);
+      const inhExtra = onlyExtra(inherited);
+
+      const html = `
+        <div class="lineageGroup">
+          ${groupHeader("representative", "대표 우마무스메", `${data.character?.name || "대표"}의 청/적/녹 및 대표 인자`, data.character)}
+          ${lineagePeople("representative")}
+          ${block("대표 청/적/녹 인자", repBase, "#7fd900", true)}
+          ${block("대표 인자", repExtra, "#ffb82e", false)}
+        </div>
+        <div class="lineageGroup">
+          ${groupHeader("parents", "부모 · 조부모 합산", "부모 2명과 조부모 쪽에서 온 인자를 합산 표시", data.father || data.mother || data.character, miniCard(data.father)+miniCard(data.mother))}
+          ${lineagePeople("parents")}
+          <div class="splitNotice">현재 추출값에는 조부모1/조부모2, 부모별 세부 배치가 들어있지 않습니다. 그래서 아래는 인게임 순서에 맞춰 <b>부모·조부모 청/적/녹 합산</b> → <b>부모·조부모 인자 합산</b> 순서로 정리했습니다.</div>
+          ${block("부모·조부모 청/적/녹 인자", inhBase, "#40b8ff", true)}
+          ${block("부모·조부모 인자", inhExtra, "#8bd91f", false)}
+        </div>`;
+
+      $("factorList").innerHTML = shownCount ? html : `<div class="empty">표시할 인자가 없습니다.</div>`;
+    }
+
+    function renderFlatFactors(){
+      const q = $("searchInput").value.trim().toLowerCase();
+      const all = flatten(data);
+      let shown = all;
+      if(q) shown = shown.filter(f => String(f.name || "").toLowerCase().includes(q));
+      $("shownCount").textContent = `${shown.length}개 표시`;
+      $("modeNote").style.display = "block";
+      $("modeNote").textContent = "전체 목록은 인벤의 raw 합계값(value1)을 그대로 보여줍니다.";
+
+      const html = ORDER.map(type=>{
+        const rows = shown.filter(f=>f.type===type).map(f=>({...f, displayValue:Number(f.value1)||0, displayLabel:`${LABEL[f.type]} · 전체 합계`, totalMode:true}));
+        if(!rows.length) return "";
+        return `<section>
+          <div class="catTitle cat-${type}">${LABEL[type]}</div>
+          <div class="factorGrid">${rows.map(factorCard).join("")}</div>
+        </section>`;
+      }).join("");
+      $("factorList").innerHTML = html || `<div class="empty">표시할 인자가 없습니다.</div>`;
+    }
+
+    function renderFactors(){
+      if(viewMode === "grouped") renderGroupedFactors();
+      else renderFlatFactors();
+    }
+
+    function render(){
+      renderProfile(); renderRibbons(); renderFactors();
+    }
+
+    function parseAndRender(){
+      try{
+        const raw = JSON.parse($("jsonInput").value || "{}");
+        data = normalize(raw);
+        $("error").style.display = "none";
+        render();
+      }catch(e){
+        $("error").textContent = "JSON 파싱 실패: " + e.message;
+        $("error").style.display = "block";
+      }
+    }
+
+
+
+    function drawRound(ctx, x, y, w, h, r, fill, stroke){
+      ctx.beginPath();
+      ctx.moveTo(x+r, y);
+      ctx.lineTo(x+w-r, y);
+      ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+      ctx.lineTo(x+w, y+h-r);
+      ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+      ctx.lineTo(x+r, y+h);
+      ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+      ctx.lineTo(x, y+r);
+      ctx.quadraticCurveTo(x, y, x+r, y);
+      ctx.closePath();
+      if(fill){ ctx.fillStyle = fill; ctx.fill(); }
+      if(stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines=3){
+      const words = String(text || '').split(/\s+/);
+      let line = '', lines = [];
+      for(const word of words){
+        const test = line ? line + ' ' + word : word;
+        if(ctx.measureText(test).width > maxWidth && line){
+          lines.push(line); line = word;
+          if(lines.length >= maxLines) break;
+        } else line = test;
+      }
+      if(lines.length < maxLines && line) lines.push(line);
+      lines.slice(0, maxLines).forEach((ln, i)=>ctx.fillText(ln, x, y + i*lineHeight));
+      return lines.length * lineHeight;
+    }
+
+    function starText(ctx, x, y, value, totalMode=false){
+      const safe = Number(value) || 0;
+      if(safe <= 0) return;
+      const shown = Math.min(3, safe);
+      ctx.font = '20px Arial, sans-serif';
+      for(let i=0;i<3;i++){
+        ctx.fillStyle = i < shown ? '#ffc72e' : '#d7d7d7';
+        ctx.fillText('★', x + i*18, y);
+      }
+      if(safe > 3){
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillStyle = '#e27600';
+        ctx.fillText('+'+(safe-3), x + 56, y-2);
+      }
+      if(totalMode){
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = '#777';
+        ctx.fillText('합계 '+safe, x + 80, y-2);
+      }
+    }
+
+
+    function loadCanvasImage(url){
+      return new Promise(resolve=>{
+        if(!url) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = ()=>resolve(img);
+        img.onerror = ()=>resolve(null);
+        img.src = url;
+      });
+    }
+
+    async function loadLineageImages(){
+      const entries = {
+        character: data.character?.imgsrc,
+        father: data.father?.imgsrc,
+        mother: data.mother?.imgsrc,
+        supportcard: data.supportcard?.imgsrc
+      };
+      const loaded = {};
+      for(const [key,url] of Object.entries(entries)) loaded[key] = await loadCanvasImage(url);
+      return loaded;
+    }
+
+    function drawCircleImage(ctx, img, x, y, size, fallbackText, bg='#eef1ee'){
+      ctx.save();
+      drawRound(ctx, x, y, size, size, 14, bg, '#dce7d5');
+      if(img){
+        ctx.beginPath();
+        ctx.roundRect?.(x+4, y+4, size-8, size-8, 11);
+        if(!ctx.roundRect){
+          ctx.rect(x+4, y+4, size-8, size-8);
+        }
+        ctx.clip();
+        ctx.drawImage(img, x+4, y+4, size-8, size-8);
+      }else{
+        ctx.font = '1000 22px "Noto Sans KR", "Malgun Gothic", sans-serif';
+        ctx.fillStyle = '#98a097';
+        ctx.textAlign = 'center';
+        ctx.fillText(fallbackText || '?', x+size/2, y+size/2+8);
+        ctx.textAlign = 'start';
+      }
+      ctx.restore();
+    }
+
+    function drawPersonCard(ctx, person, x, y, w, imgMap){
+      drawRound(ctx, x, y, w, 60, 16, '#ffffff', '#dfeecf');
+      const bg = person.unknown ? '#eef1ee' : 'linear';
+      drawCircleImage(ctx, person.imgKey ? imgMap[person.imgKey] : null, x+8, y+7, 46, '?', person.unknown ? '#eef1ee' : '#e7ffd3');
+      ctx.font = '900 13px "Noto Sans KR", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#58a400';
+      ctx.fillText(person.role, x+62, y+23);
+      ctx.font = '1000 14px "Noto Sans KR", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#7e4513';
+      let name = person.name || '정보 없음';
+      while(ctx.measureText(name).width > w-72 && name.length > 2) name = name.slice(0,-2) + '…';
+      ctx.fillText(name, x+62, y+42);
+      ctx.font = '800 10px "Noto Sans KR", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#8d9788';
+      let note = person.note || '';
+      while(ctx.measureText(note).width > w-72 && note.length > 2) note = note.slice(0,-2) + '…';
+      ctx.fillText(note, x+62, y+55);
+    }
+
+    function lineagePeopleForCanvas(kind){
+      if(kind === 'representative'){
+        return [{role:'대표 우마무스메', name:data.character?.name || '대표', note:'대표(value2) 인자의 출처', imgKey:'character'}];
+      }
+      return [
+        {role:'부모 1', name:data.father?.name || '정보 없음', note:'부모·조부모 합산에 포함', imgKey:'father', unknown:!data.father},
+        {role:'부모 2', name:data.mother?.name || '정보 없음', note:'부모·조부모 합산에 포함', imgKey:'mother', unknown:!data.mother},
+        {role:'조부모 1', name:'개별 정보 없음', note:'사진/소유 인자 미제공', unknown:true},
+        {role:'조부모 2', name:'개별 정보 없음', note:'사진/소유 인자 미제공', unknown:true}
+      ];
+    }
+
+    function drawCanvasGroupHeader(ctx, title, subtitle, kind, x, y, w, imgMap){
+      const people = lineagePeopleForCanvas(kind);
+      const cardCols = people.length <= 1 ? 1 : 2;
+      const gap = 10;
+      const cardW = (w - 40 - gap*(cardCols-1)) / cardCols;
+      const rows = Math.ceil(people.length / cardCols);
+      const h = 74 + rows*60 + Math.max(0, rows-1)*gap + 16;
+      drawRound(ctx, x, y, w, h, 18, '#f9fff0', '#dff3c7');
+      ctx.font = '1000 20px "Noto Sans KR", "Malgun Gothic", sans-serif'; ctx.fillStyle = '#7e4513';
+      ctx.fillText(title, x+20, y+27);
+      ctx.font = '800 13px "Noto Sans KR", "Malgun Gothic", sans-serif'; ctx.fillStyle = '#84907b';
+      ctx.fillText(subtitle, x+20, y+50);
+      people.forEach((p, i)=>{
+        const cx = x + 20 + (i % cardCols) * (cardW + gap);
+        const cy = y + 66 + Math.floor(i / cardCols) * (60 + gap);
+        drawPersonCard(ctx, p, cx, cy, cardW, imgMap);
+      });
+      return h;
+    }
+
+    function buildDownloadRows(){
+      if(viewMode === 'grouped'){
+        const {representative, inherited} = splitFactors(data);
+        return {mode:'grouped', representative, inherited};
+      }
+      const q = $('searchInput').value.trim().toLowerCase();
+      let all = flatten(data).map(f=>({...f, displayValue:Number(f.value1)||0, displayLabel:`${LABEL[f.type]} · 전체 합계`, totalMode:true}));
+      if(q) all = all.filter(f => String(f.name || '').toLowerCase().includes(q));
+      return {mode:'list', all};
+    }
+
+    function drawCanvasFactor(ctx, f, x, y, w, h, mode='normal'){
+      const bar = BAR[f.type] || '#72cf13';
+      drawRound(ctx, x, y, w, h, 12, '#ffffff', '#e6eadf');
+      ctx.fillStyle = bar;
+      ctx.fillRect(x, y, w, 5);
+      ctx.beginPath(); ctx.arc(x+18, y+27, 7, 0, Math.PI*2); ctx.fillStyle = bar; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.font = '900 17px "Noto Sans KR", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#85501b';
+      let name = String(f.name || '');
+      while(ctx.measureText(name).width > w-44 && name.length > 2) name = name.slice(0,-2) + '…';
+      ctx.fillText(name, x+34, y+25);
+      ctx.font = '800 12px "Noto Sans KR", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#8f988a';
+      const label = f.displayLabel || (f.source === 'representative' ? '대표' : f.source === 'inherited' ? '부모·조부모 합산' : LABEL[f.type] || f.type);
+      ctx.fillText(label, x+34, y+50);
+      const value = Number(f.displayValue ?? f.amount ?? f.value1 ?? 0);
+      starText(ctx, x+w-94, y+52, value, !!f.totalMode);
+    }
+
+    function drawSubBlock(ctx, title, rows, x, y, w, color, base=false){
+      const cols = w < 620 ? 1 : 2;
+      const gap = 12;
+      const cardH = 72;
+      const cardW = (w - gap*(cols-1)) / cols;
+      const rowsCount = rows.length ? Math.ceil(rows.length / cols) : 1;
+      const h = 46 + rowsCount * cardH + Math.max(0, rowsCount-1)*gap + 18;
+      drawRound(ctx, x, y, w, h, 18, 'rgba(255,255,255,0.82)', '#dfe9d8');
+      ctx.beginPath(); ctx.arc(x+20, y+27, 8, 0, Math.PI*2); ctx.fillStyle = color; ctx.fill();
+      ctx.font = '900 15px "Noto Sans KR", "Malgun Gothic", sans-serif'; ctx.fillStyle = '#68745f';
+      ctx.fillText(title, x+36, y+32);
+      if(!rows.length){
+        drawRound(ctx, x+14, y+48, w-28, 52, 12, '#f6f7f5', null);
+        ctx.font = '800 14px sans-serif'; ctx.fillStyle = '#9aa09a';
+        ctx.fillText('해당 인자가 없습니다.', x+30, y+81);
+        return h;
+      }
+      rows.forEach((f, i)=>{
+        const cx = x + 14 + (i % cols) * (cardW + gap);
+        const cy = y + 48 + Math.floor(i / cols) * (cardH + gap);
+        drawCanvasFactor(ctx, f, cx, cy, cardW-14, cardH, base ? 'base' : 'normal');
+      });
+      return h;
+    }
+
+    function estimateDownloadHeight(content, width){
+      let h = 150;
+      if(content.mode === 'grouped'){
+        const repBase = onlyBase(content.representative), repExtra = onlyExtra(content.representative);
+        const inhBase = onlyBase(content.inherited), inhExtra = onlyExtra(content.inherited);
+        const blockH = rows => 46 + (rows.length ? Math.ceil(rows.length/2) : 1)*72 + Math.max(0,(rows.length ? Math.ceil(rows.length/2) : 1)-1)*12 + 18;
+        const repHeaderH = 74 + 60 + 16;
+        const parentHeaderH = 74 + 2*60 + 10 + 16;
+        h += repHeaderH + 14 + blockH(repBase) + 14 + blockH(repExtra) + 34;
+        h += 58 + parentHeaderH + 14 + blockH(inhBase) + 14 + blockH(inhExtra) + 38;
+      }else{
+        for(const type of ORDER){
+          const rows = content.all.filter(f=>f.type===type);
+          if(rows.length){ h += 42 + Math.ceil(rows.length/2)*72 + Math.max(0, Math.ceil(rows.length/2)-1)*12 + 22; }
+        }
+      }
+      return Math.max(720, h + 40);
+    }
+
+    async function downloadFactorListImage(){
+      const content = buildDownloadRows();
+      const imgMap = await loadLineageImages();
+      const width = 900;
+      const height = estimateDownloadHeight(content, width);
+      const scale = 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.fillStyle = '#f2f9e7';
+      ctx.fillRect(0,0,width,height);
+
+      // main sheet
+      drawRound(ctx, 24, 24, width-48, height-48, 28, '#ffffff', '#d8ebc8');
+      ctx.font = '1000 28px "Noto Sans KR", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#6bc500';
+      ctx.fillText('계승 근원', 54, 72);
+      ctx.font = '900 15px "Noto Sans KR", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#7d8775';
+      const count = content.mode === 'grouped' ? content.representative.length + content.inherited.length : content.all.length;
+      ctx.fillText(`${count}개 표시`, width-150, 72);
+      ctx.font = '900 16px "Noto Sans KR", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#844714';
+      ctx.fillText(data.character?.name || '대표 우마무스메', 54, 102);
+      ctx.font = '800 12px sans-serif'; ctx.fillStyle = '#9aa09a';
+      ctx.fillText(new Date().toLocaleString(), 54, 124);
+
+      let y = 150;
+      const x = 54, w = width - 108;
+      if(content.mode === 'grouped'){
+        const repBase = onlyBase(content.representative);
+        const repExtra = onlyExtra(content.representative);
+        const inhBase = onlyBase(content.inherited);
+        const inhExtra = onlyExtra(content.inherited);
+
+        function group(title, subtitle, kind, blocks){
+          const gh = drawCanvasGroupHeader(ctx, title, subtitle, kind, x, y, w, imgMap);
+          y += gh + 14;
+          for(const b of blocks){
+            const bh = drawSubBlock(ctx, b.title, b.rows, x, y, w, b.color, b.base);
+            y += bh + 14;
+          }
+          y += 20;
+        }
+        group('대표 우마무스메', `${data.character?.name || '대표'}의 청/적/녹 및 대표 인자`, 'representative', [
+          {title:'대표 청/적/녹 인자', rows:repBase, color:'#7fd900', base:true},
+          {title:'대표 인자', rows:repExtra, color:'#ffb82e'}
+        ]);
+        drawRound(ctx, x, y, w, 48, 14, '#fff9e8', '#ffe1a7');
+        ctx.font = '800 13px "Noto Sans KR", "Malgun Gothic", sans-serif'; ctx.fillStyle = '#965b00';
+        ctx.fillText('인벤 UID 응답은 부모/조부모 개별 소유 정보를 주지 않아 부모·조부모 합산으로 표시합니다.', x+16, y+29);
+        y += 62;
+        group('부모 · 조부모 합산', '부모 2명과 조부모 쪽에서 온 인자를 합산 표시', 'parents', [
+          {title:'부모·조부모 청/적/녹 인자', rows:inhBase, color:'#40b8ff', base:true},
+          {title:'부모·조부모 인자', rows:inhExtra, color:'#8bd91f'}
+        ]);
+      }else{
+        for(const type of ORDER){
+          const rows = content.all.filter(f=>f.type===type);
+          if(!rows.length) continue;
+          drawRound(ctx, x, y, w, 32, 16, '#eef8e7', null);
+          ctx.font = '1000 16px "Noto Sans KR", "Malgun Gothic", sans-serif'; ctx.fillStyle = '#5d6759';
+          ctx.fillText(LABEL[type], x+16, y+22);
+          y += 44;
+          const cols = 2, gap=12, cardH=72, cardW=(w-gap)/2;
+          rows.forEach((f,i)=> drawCanvasFactor(ctx, f, x+(i%2)*(cardW+gap), y+Math.floor(i/2)*(cardH+gap), cardW, cardH));
+          y += Math.ceil(rows.length/2)*cardH + Math.max(0, Math.ceil(rows.length/2)-1)*gap + 22;
+        }
+      }
+      ctx.font = '800 12px sans-serif'; ctx.fillStyle = '#a6ad9e';
+      ctx.fillText('Generated by UMA UID 계승 정보 뷰어', 54, height-48);
+
+      const a = document.createElement('a');
+      const name = (data.character?.name || 'uma_factor').replace(/[\\/:*?"<>|\s]+/g, '_');
+      a.download = `${name}_계승근원.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    }
+
+    $("jsonInput").addEventListener("input", parseAndRender);
+    $("searchInput").addEventListener("input", renderFactors);
+    $("sampleBtn").addEventListener("click", ()=>{
+      $("jsonInput").value = JSON.stringify(sampleData,null,2);
+      $("searchInput").value = "";
+      parseAndRender();
+    });
+    $("clearBtn").addEventListener("click", ()=>{
+      $("jsonInput").value = "";
+      $("searchInput").value = "";
+      $("factorList").innerHTML = `<div class="empty">JSON을 붙여넣어 주세요.</div>`;
+    });
+    $("pasteBtn").addEventListener("click", async ()=>{
+      try{
+        const text = await navigator.clipboard.readText();
+        $("jsonInput").value = text;
+        $("searchInput").value = "";
+        parseAndRender();
+      }catch(e){
+        $("error").textContent = "클립보드 읽기 실패. textarea에 직접 붙여넣어 주세요.";
+        $("error").style.display = "block";
+      }
+    });
+    $("allMode").addEventListener("click", ()=>{
+      viewMode = "grouped"; $("allMode").classList.add("active"); $("repMode").classList.remove("active"); renderFactors();
+    });
+    $("repMode").addEventListener("click", ()=>{
+      viewMode = "list"; $("repMode").classList.add("active"); $("allMode").classList.remove("active"); renderFactors();
+    });
+    $("downloadImageBtn").addEventListener("click", downloadFactorListImage);
+
+    $("jsonInput").value = JSON.stringify(sampleData,null,2);
+    data = normalize(sampleData);
+    render();
+  </script>
+</body>
+</html>
